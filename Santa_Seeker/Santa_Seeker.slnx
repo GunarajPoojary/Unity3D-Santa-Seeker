@@ -1,0 +1,4 @@
+﻿<Solution>
+  <Project Path="Unity.Rider.Editor.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+</Solution>

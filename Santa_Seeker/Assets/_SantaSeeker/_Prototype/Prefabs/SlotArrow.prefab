@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 1944721377533263479}
   - component: {fileID: 3361546530903771548}
   - component: {fileID: 339649870000448230}
-  - component: {fileID: 8020473039306546855}
+  - component: {fileID: 4226093351557306166}
   m_Layer: 0
   m_Name: SlotArrow
   m_TagString: Untagged
@@ -41,7 +41,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4162232007747158483}
-  m_Mesh: {fileID: -2432090755550338912, guid: d556e127808dffd40910e8847fc7c910, type: 3}
+  m_Mesh: {fileID: -2432090755550338912, guid: f61236bbee9042d4b93f2071ae44a4dd, type: 3}
 --- !u!23 &339649870000448230
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -91,8 +91,8 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &8020473039306546855
-MeshCollider:
+--- !u!65 &4226093351557306166
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -109,7 +109,6 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -2432090755550338912, guid: d556e127808dffd40910e8847fc7c910, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 0.56, y: 0.56, z: 0.6}
+  m_Center: {x: 0, y: 0.15, z: 0}

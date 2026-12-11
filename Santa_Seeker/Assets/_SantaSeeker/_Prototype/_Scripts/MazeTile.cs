@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace SantaSeeker
@@ -8,16 +9,20 @@ namespace SantaSeeker
         public Direction pathDirections = Direction.None;
         public bool isFixed;
     }
+    [SelectionBase]
     public class MazeTile : MonoBehaviour
     {
-        [SerializeField] private Direction _pathDirections;
+        [Header("Arms")]
         [SerializeField] private GameObject _northArm;
         [SerializeField] private GameObject _eastArm;
         [SerializeField] private GameObject _southArm;
         [SerializeField] private GameObject _westArm;
 
+        [Header("Debug")]
         [SerializeField] private bool _useDebug;
 
+        [SerializeField] private Direction _pathDirections;
+        private bool _isFixed;
         private TileData _tileData = new();
 
         public TileData TileData { get { return _tileData; } }
@@ -59,6 +64,13 @@ namespace SantaSeeker
         {
             Debug.Log("Rotate clockwise");
             _pathDirections = _pathDirections.RotateClockwise();
+            RefreshPathVisuals();
+        }
+
+        public void Init(Direction directions, bool isFixed)
+        {
+            _pathDirections = directions;
+            _isFixed = isFixed;
             RefreshPathVisuals();
         }
     }

@@ -22,6 +22,7 @@ namespace SantaSeeker
 
     public class MazeBoardController : MonoBehaviour
     {
+        private static readonly Vector2Int SpareCell = new Vector2Int(8, 8);
         private const int SIZE = 7;
 
         [Header("Tiles")]
@@ -33,8 +34,10 @@ namespace SantaSeeker
         [SerializeField] private GamePhase _gamePhase;
 
         private readonly MazeTile[,] _mazegrid = new MazeTile[SIZE, SIZE];
+        private readonly Vector2Int[] _line = new Vector2Int[SIZE];
 
-        private Slot _spareExitSlot;
+        // entry cell that would undo the last push. Null before the first push
+        private Vector2Int? _blockedEntryCell;
         private HashSet<Vector2Int> _openPaths = new();
 
         private readonly Direction[] _allDirections = new Direction[]
@@ -73,12 +76,70 @@ namespace SantaSeeker
         private void Awake()
         {
             BuildMaze();
-            HandlePhase();
+            SwitchPhase(GamePhase.Insert);
         }
 
-        public void TryInsert(Vector2Int pointerCell)
+        public void TryInsert(Vector2Int entryCell)
         {
+            if (_gamePhase != GamePhase.Insert) return;
 
+            if (!TryGetPushDirection(entryCell, out Direction pushDirection)) return;
+
+            if (_blockedEntryCell == entryCell) return; // avoid undoing the previous insert
+
+
+
+            Vector2Int step = pushDirection.ToOffset();
+            BuildLine(entryCell, step);
+            Vector2Int exitCell = _line[SIZE - 1];
+
+            bool pawnEjected = _pawn.CurrentCell == exitCell; // check before tiles move
+
+            // store the tile that falls off the far end the line
+            MazeTile ejectedTile = _mazegrid[exitCell.x, exitCell.y];
+
+
+            // shift every tile one step along. Start from the exit end so nothing is overwritten
+            for (int i = SIZE - 1; i > 0; i--)
+            {
+                Vector2Int targetCell = _line[i];
+                Vector2Int currentCell = _line[i - 1];
+                _mazegrid[targetCell.x, targetCell.y] = _mazegrid[currentCell.x, currentCell.y];
+            }
+
+
+            // the spare takes the entry cell
+            _mazegrid[entryCell.x, entryCell.y] = _spareTile;
+
+            // the spare starts just outside the edge entry so we can slide in along with other tiles of line
+            // Vector2Int step = pushDirection.ToOffset();
+            _spareTile.SnapTo(ToWorldPos(entryCell) - new Vector3(step.x, 0, step.y));
+
+
+
+            // update cell data and move every tile in the line to its new world position
+            foreach (Vector2Int cell in _line)
+            {
+                MazeTile tile = _mazegrid[cell.x, cell.y];
+                tile.SetCell(cell);
+                tile.MoveTo(ToWorldPos(cell));
+            }
+
+
+            // the ejected tile becomes the new spare
+            ejectedTile.SetCell(SpareCell);
+            ejectedTile.MoveTo(_spareAnchor.position);
+            _spareTile = ejectedTile;
+
+            // the pawn rides along as a child of its tile.
+            // if that tile is being pushed off, move it to the entering tile.
+            if (pawnEjected)
+                _pawn.AttachTo(_mazegrid[entryCell.x, entryCell.y]);
+
+            // the opposite slot (whose entry is this push's exit) is blocked next turn
+            _blockedEntryCell = exitCell;
+
+            SwitchPhase(GamePhase.Move);
         }
 
         private void BuildMaze()
@@ -93,45 +154,47 @@ namespace SantaSeeker
                 int row = i / SIZE;
                 var cell = new Vector2Int(column, row);
 
-                bool isFixed = _fixedTiles.TryGetValue(cell, out Direction directions);
-                if (!isFixed)
+                if (!_fixedTiles.TryGetValue(cell, out Direction directions))
                     directions = DrawRandomizedTile(movablePool);
 
                 MazeTile tile = Instantiate(_tilePrefab, transform);
-                tile.Init(directions, isFixed, cell);
+                tile.Init(directions, cell);
                 tile.OnTileClicked += HandleTileClicked;
-                tile.transform.position = ToWorldPos(cell);
+                tile.SnapTo(ToWorldPos(cell));
                 _mazegrid[column, row] = tile;
             }
 
             InitSpareTile(movablePool);
 
-            _pawn.Place(Vector2Int.zero, ToWorldPos(Vector2Int.zero));
+            _pawn.AttachTo(_mazegrid[0, 0]);
         }
 
         private void HandleTileClicked(MazeTile tile)
         {
+            // The spare can only be rotated, and only while inserting.
+            if (tile == _spareTile)
+            {
+                if (_gamePhase == GamePhase.Insert)
+                    tile.RotateClockwise();
+                return;
+            }
+
             if (_gamePhase != GamePhase.Move) return;
 
             Vector2Int cell = tile.CurrentCell;
 
             if (!_openPaths.Contains(cell)) return;
 
-            _pawn.Place(cell, ToWorldPos(cell));
+            _pawn.WalkTo(tile);
+            SwitchPhase(GamePhase.Insert);
         }
 
         private void InitSpareTile(List<Direction> movablePool)
         {
             // The 34th movable tile is the spare.
-            Vector2Int _spareTileCell = new Vector2Int(8, 8);
-
-            _spareTile.Init(DrawRandomizedTile(movablePool), false, _spareTileCell);
-            _spareTile.OnTileClicked += HandleSpareTileClicked;
-        }
-
-        private void HandleSpareTileClicked(MazeTile spareTile)
-        {
-            spareTile.RotateClockwise();
+            _spareTile.Init(DrawRandomizedTile(movablePool), SpareCell);
+            _spareTile.OnTileClicked += HandleTileClicked;   // same handler as the grid tiles
+            _spareTile.SnapTo(_spareAnchor.position);
         }
 
         private static Vector3 ToWorldPos(Vector2Int cell)
@@ -176,17 +239,10 @@ namespace SantaSeeker
             return cell.x >= 0 && cell.y >= 0 && cell.x < SIZE && cell.y < SIZE;
         }
 
-        private void HandlePhase()
-        {
-            if (_gamePhase != GamePhase.Move) return;
-            RefreshReachableHighlights();
-        }
-
         private void RefreshReachableHighlights()
         {
             // clear previously highlighted tiles
-            foreach (Vector2Int cell in _openPaths)
-                _mazegrid[cell.x, cell.y].UnHighlight();
+            ClearHighlights();
 
             // find and store all the reachable tiles using BFS
             FindReachableCells(_pawn.CurrentCell, _openPaths);
@@ -229,6 +285,54 @@ namespace SantaSeeker
                     queue.Enqueue(neighbourCell);
                 }
             }
+        }
+
+        private void ClearHighlights()
+        {
+            foreach (Vector2Int cell in _openPaths)
+                _mazegrid[cell.x, cell.y].UnHighlight();
+
+            _openPaths.Clear();
+        }
+
+        // Slots are on the edge at odd positions, so the push direction follows from the cell.
+        private static bool TryGetPushDirection(Vector2Int cell, out Direction pushDirection)
+        {
+            pushDirection = Direction.None;
+            if (!IsWithinBounds(cell)) return false;
+
+            // check for non-fixed
+            bool movableColumn = cell.x % 2 == 1;
+            bool movableRow = cell.y % 2 == 1;
+
+            // bottom slots
+            if (cell.y == 0 && movableColumn) pushDirection = Direction.North;
+            // top slots
+            else if (cell.y == SIZE - 1 && movableColumn) pushDirection = Direction.South;
+            //left slots
+            else if (cell.x == 0 && movableRow) pushDirection = Direction.East;
+            // right slots
+            else if (cell.x == SIZE - 1 && movableRow) pushDirection = Direction.West;
+
+            return pushDirection != Direction.None;
+        }
+
+        private void SwitchPhase(GamePhase phase)
+        {
+            _gamePhase = phase;
+
+            if (phase == GamePhase.Move)
+                RefreshReachableHighlights();
+            else
+                ClearHighlights();
+        }
+
+        // Cells from the entry edge to the exit edge, in order
+        // Fills _line from the entry edge to the exit edge
+        private void BuildLine(Vector2Int entryCell, Vector2Int step)
+        {
+            for (int i = 0; i < SIZE; i++)
+                _line[i] = entryCell + step * i;
         }
     }
 }

@@ -5,18 +5,34 @@ namespace SantaSeeker
 {
     public class Pawn : MonoBehaviour
     {
-        private Vector2Int _currentCell;
-        public Vector2Int CurrentCell { get { return _currentCell; } }
+        [SerializeField] private float _moveSpeed = 8f;
 
-        public void Place(Vector2Int cell, Vector3 world)
+        private MazeTile _tile;
+
+        public Vector2Int CurrentCell { get { return _tile.CurrentCell; } }
+        
+        private void Update()
         {
-            _currentCell = cell;
-            transform.position = world;
+            transform.localPosition = Vector3.MoveTowards(
+                transform.localPosition, Vector3.zero, _moveSpeed * Time.deltaTime);
         }
 
         public void MoveTo(List<Vector3> path)
         {
-            
+
+        }
+
+        public void WalkTo(MazeTile tile)
+        {
+            _tile = tile;
+            transform.SetParent(tile.PawnAnchor, true); // keep world position, Update closes the gap
+        }
+
+        public void AttachTo(MazeTile tile)
+        {
+            _tile = tile;
+            transform.SetParent(tile.PawnAnchor);
+            transform.localPosition = Vector3.zero;
         }
     }
 }

@@ -608,6 +608,7 @@ Transform:
   - {fileID: 6821882741005302714}
   - {fileID: 8373448594756072000}
   - {fileID: 4137073515946348558}
+  - {fileID: 4344520823646118933}
   - {fileID: 8349654788747884180}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -651,5 +652,38 @@ MonoBehaviour:
   _eastArm: {fileID: 1700494387775485152}
   _southArm: {fileID: 6779257021917286135}
   _westArm: {fileID: 4126450370741275295}
+  _pawnAnchor: {fileID: 4344520823646118933}
   _useDebug: 0
   _pathDirections: 0
+  _moveSpeed: 8
+--- !u!1 &8534257158374419575
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4344520823646118933}
+  m_Layer: 0
+  m_Name: PawnAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4344520823646118933
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8534257158374419575}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7199755732470236867}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

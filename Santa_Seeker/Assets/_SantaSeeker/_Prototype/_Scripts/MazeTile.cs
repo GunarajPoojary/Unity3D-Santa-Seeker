@@ -15,17 +15,17 @@ namespace SantaSeeker
         [SerializeField] private GameObject _eastArm;
         [SerializeField] private GameObject _southArm;
         [SerializeField] private GameObject _westArm;
+        [SerializeField] private Transform _pawnAnchor;
+
+        [SerializeField] private Direction _pathDirections;
 
         [Header("Debug")]
         [SerializeField] private bool _useDebug;
-
-        [SerializeField] private Direction _pathDirections;
-        private bool _isFixed;
         private Vector2Int _currentCell;
 
         public Direction PathDirections { get { return _pathDirections; } }
-
         public Vector2Int CurrentCell { get { return _currentCell; } }
+        public Transform PawnAnchor { get { return _pawnAnchor; } }
 
         public event Action<MazeTile> OnTileClicked;
 
@@ -69,10 +69,9 @@ namespace SantaSeeker
             _westArm.SetActive((_pathDirections & Direction.West) != 0);
         }
 
-        public void Init(Direction directions, bool isFixed, Vector2Int cell)
+        public void Init(Direction directions, Vector2Int cell)
         {
             _pathDirections = directions;
-            _isFixed = isFixed;
             _currentCell = cell;
 
             RefreshPathVisuals();
@@ -86,6 +85,50 @@ namespace SantaSeeker
         public void UnHighlight()
         {
             _baseRenderer.material.color = _normalColor;
+        }
+
+
+
+
+
+
+
+
+        private Vector3 _target;
+        private bool _isMoving;
+
+
+        public void SnapTo(Vector3 worldPosition)
+        {
+            _isMoving = false;
+            _target = worldPosition;
+            transform.position = worldPosition;
+        }
+
+        public void SetCell(Vector2Int cell)
+        {
+            _currentCell = cell;
+        }
+
+        public void MoveTo(Vector3 worldPosition)
+        {
+            _target = worldPosition;
+            _isMoving = true;
+        }
+
+
+
+
+        [SerializeField] private float _moveSpeed = 8f;
+
+        private void Update()
+        {
+            if (!_isMoving) return;
+
+            transform.position = Vector3.MoveTowards(transform.position, _target, _moveSpeed * Time.deltaTime);
+
+            if (transform.position == _target)
+                _isMoving = false;
         }
     }
 }

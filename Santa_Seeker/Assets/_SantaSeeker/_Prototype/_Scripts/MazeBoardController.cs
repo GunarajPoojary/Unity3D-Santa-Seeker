@@ -13,21 +13,38 @@ namespace SantaSeeker
     [0,4],[2,4],[4,4],[6,4]
     [0,6],[2,6],[4,6],[6,6] 
     */
-
-    public struct CellIndex
+    public enum GamePhase
     {
-        public int column; // X-Axis
-        public int row; // Y-Axis
+        None = 0,
+        Insert = 100,
+        Move = 200
     }
+
     public class MazeBoardController : MonoBehaviour
     {
         private const int SIZE = 7;
 
+        [Header("Tiles")]
         [SerializeField] MazeTile _tilePrefab;
         [SerializeField] private MazeTile _spareTile;
-        [SerializeField] Transform _spareAnchor;
 
-        private MazeTile[,] _mazegrid = new MazeTile[SIZE, SIZE];
+        [SerializeField] Pawn _pawn;
+        [SerializeField] private Transform _spareAnchor;
+        [SerializeField] private GamePhase _gamePhase;
+
+        private readonly MazeTile[,] _mazegrid = new MazeTile[SIZE, SIZE];
+
+        private Slot _spareExitSlot;
+        private HashSet<Vector2Int> _openPaths = new();
+
+        private readonly Direction[] _allDirections = new Direction[]
+        {
+            Direction.North,
+            Direction.East,
+            Direction.South,
+            Direction.West
+        };
+
         private static readonly Dictionary<Vector2Int, Direction> _fixedTiles = new()
         {
             // corners        
@@ -55,10 +72,16 @@ namespace SantaSeeker
 
         private void Awake()
         {
-            GenerateMaze();
+            BuildMaze();
+            HandlePhase();
         }
 
-        private void GenerateMaze()
+        public void TryInsert(Vector2Int pointerCell)
+        {
+
+        }
+
+        private void BuildMaze()
         {
             // 33 movable tiles for the grid + 1 for the spare, already shuffled.
             List<Direction> movablePool = CreateMovablePool();
@@ -75,16 +98,43 @@ namespace SantaSeeker
                     directions = DrawRandomizedTile(movablePool);
 
                 MazeTile tile = Instantiate(_tilePrefab, transform);
-                tile.Init(directions, isFixed);
-                tile.transform.position = WorldPos(cell);
+                tile.Init(directions, isFixed, cell);
+                tile.OnTileClicked += HandleTileClicked;
+                tile.transform.position = ToWorldPos(cell);
                 _mazegrid[column, row] = tile;
             }
 
-            // The 34th movable tile is the spare.
-            _spareTile.Init(DrawRandomizedTile(movablePool), false);
+            InitSpareTile(movablePool);
+
+            _pawn.Place(Vector2Int.zero, ToWorldPos(Vector2Int.zero));
         }
 
-        private static Vector3 WorldPos(Vector2Int cell)
+        private void HandleTileClicked(MazeTile tile)
+        {
+            if (_gamePhase != GamePhase.Move) return;
+
+            Vector2Int cell = tile.CurrentCell;
+
+            if (!_openPaths.Contains(cell)) return;
+
+            _pawn.Place(cell, ToWorldPos(cell));
+        }
+
+        private void InitSpareTile(List<Direction> movablePool)
+        {
+            // The 34th movable tile is the spare.
+            Vector2Int _spareTileCell = new Vector2Int(8, 8);
+
+            _spareTile.Init(DrawRandomizedTile(movablePool), false, _spareTileCell);
+            _spareTile.OnTileClicked += HandleSpareTileClicked;
+        }
+
+        private void HandleSpareTileClicked(MazeTile spareTile)
+        {
+            spareTile.RotateClockwise();
+        }
+
+        private static Vector3 ToWorldPos(Vector2Int cell)
         {
             return new Vector3(cell.x - 3, 0, cell.y - 3);
         }
@@ -119,6 +169,66 @@ namespace SantaSeeker
                 shape = shape.RotateClockwise();
 
             return shape;
+        }
+
+        private static bool IsWithinBounds(Vector2Int cell)
+        {
+            return cell.x >= 0 && cell.y >= 0 && cell.x < SIZE && cell.y < SIZE;
+        }
+
+        private void HandlePhase()
+        {
+            if (_gamePhase != GamePhase.Move) return;
+            RefreshReachableHighlights();
+        }
+
+        private void RefreshReachableHighlights()
+        {
+            // clear previously highlighted tiles
+            foreach (Vector2Int cell in _openPaths)
+                _mazegrid[cell.x, cell.y].UnHighlight();
+
+            // find and store all the reachable tiles using BFS
+            FindReachableCells(_pawn.CurrentCell, _openPaths);
+
+            // highlight all the reachable tiles, including pawn's tile
+            foreach (Vector2Int cell in _openPaths)
+                _mazegrid[cell.x, cell.y].Highlight();
+        }
+
+        private void FindReachableCells(Vector2Int startCell, HashSet<Vector2Int> reachableCells)
+        {
+            reachableCells.Clear();
+            var queue = new Queue<Vector2Int>();
+            reachableCells.Add(startCell);
+            queue.Enqueue(startCell);
+
+            // add connected neighbour cells to queue untill  queue becomes empty
+            while (queue.Count > 0)
+            {
+                Vector2Int cell = queue.Dequeue();
+                Direction openDirections = _mazegrid[cell.x, cell.y].PathDirections;
+
+                if ((openDirections & Direction.None) != 0)
+                    throw new Exception($"Tile at {cell} has invalid path directions: {openDirections}");
+
+                foreach (Direction direction in _allDirections)
+                {
+                    if (!openDirections.HasFlag(direction)) continue; // this tile has no opening 
+
+                    Vector2Int neighbourCell = cell + direction.ToOffset();
+
+                    // check whether the cell is within bounds and not already added to reachable cells
+                    if (!IsWithinBounds(neighbourCell) || reachableCells.Contains(neighbourCell)) continue;
+
+                    Direction neighbourOpenDirection = _mazegrid[neighbourCell.x, neighbourCell.y].PathDirections;
+
+                    if (!neighbourOpenDirection.HasFlag(direction.Opposite())) continue; // closed path meaning path doesn't connect neighbour path
+
+                    reachableCells.Add(neighbourCell); // mark seen when enqueued
+                    queue.Enqueue(neighbourCell);
+                }
+            }
         }
     }
 }

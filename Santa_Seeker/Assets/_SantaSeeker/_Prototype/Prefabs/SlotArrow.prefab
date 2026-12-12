@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3361546530903771548}
   - component: {fileID: 339649870000448230}
   - component: {fileID: 4226093351557306166}
+  - component: {fileID: 4807591542947053029}
   m_Layer: 0
   m_Name: SlotArrow
   m_TagString: Untagged
@@ -112,3 +113,15 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.56, y: 0.56, z: 0.6}
   m_Center: {x: 0, y: 0.15, z: 0}
+--- !u!114 &4807591542947053029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4162232007747158483}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56b6012d83c9a3848b31ec8e47d38a2e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SantaSeeker.Slot

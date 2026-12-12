@@ -3,15 +3,13 @@ using UnityEngine;
 
 namespace SantaSeeker
 {
-    [System.Serializable]
-    public class TileData
-    {
-        public Direction pathDirections = Direction.None;
-        public bool isFixed;
-    }
     [SelectionBase]
     public class MazeTile : MonoBehaviour
     {
+        [SerializeField] private MeshRenderer _baseRenderer;
+        [SerializeField] private Color _highlightColor;
+        [SerializeField] private Color _normalColor;
+
         [Header("Arms")]
         [SerializeField] private GameObject _northArm;
         [SerializeField] private GameObject _eastArm;
@@ -23,9 +21,13 @@ namespace SantaSeeker
 
         [SerializeField] private Direction _pathDirections;
         private bool _isFixed;
-        private TileData _tileData = new();
+        private Vector2Int _currentCell;
 
-        public TileData TileData { get { return _tileData; } }
+        public Direction PathDirections { get { return _pathDirections; } }
+
+        public Vector2Int CurrentCell { get { return _currentCell; } }
+
+        public event Action<MazeTile> OnTileClicked;
 
         #region Unity API Methods
 
@@ -39,7 +41,7 @@ namespace SantaSeeker
 
         private void OnMouseDown()
         {
-            RotateClockwise();
+            OnTileClicked?.Invoke(this);
         }
 
         #endregion
@@ -52,6 +54,13 @@ namespace SantaSeeker
 
         }
 
+        public void RotateClockwise()
+        {
+            Debug.Log("Rotate clockwise");
+            _pathDirections = _pathDirections.RotateClockwise();
+            RefreshPathVisuals();
+        }
+
         private void RefreshPathVisuals()
         {
             _northArm.SetActive((_pathDirections & Direction.North) != 0);
@@ -60,18 +69,23 @@ namespace SantaSeeker
             _westArm.SetActive((_pathDirections & Direction.West) != 0);
         }
 
-        private void RotateClockwise()
-        {
-            Debug.Log("Rotate clockwise");
-            _pathDirections = _pathDirections.RotateClockwise();
-            RefreshPathVisuals();
-        }
-
-        public void Init(Direction directions, bool isFixed)
+        public void Init(Direction directions, bool isFixed, Vector2Int cell)
         {
             _pathDirections = directions;
             _isFixed = isFixed;
+            _currentCell = cell;
+
             RefreshPathVisuals();
+        }
+
+        public void Highlight()
+        {
+            _baseRenderer.material.color = _highlightColor;
+        }
+
+        public void UnHighlight()
+        {
+            _baseRenderer.material.color = _normalColor;
         }
     }
 }

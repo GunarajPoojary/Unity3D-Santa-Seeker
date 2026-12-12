@@ -644,9 +644,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 908f2f83373c7d040a2d20ebd0964bbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Tile
-  _pathDirections: 0
+  _baseRenderer: {fileID: 3849637198422431725}
+  _highlightColor: {r: 0.25616938, g: 0.75595176, b: 0.7584905, a: 1}
+  _normalColor: {r: 1, g: 0.89411765, b: 0.6, a: 1}
   _northArm: {fileID: 3933419859336097947}
   _eastArm: {fileID: 1700494387775485152}
   _southArm: {fileID: 6779257021917286135}
   _westArm: {fileID: 4126450370741275295}
   _useDebug: 0
+  _pathDirections: 0

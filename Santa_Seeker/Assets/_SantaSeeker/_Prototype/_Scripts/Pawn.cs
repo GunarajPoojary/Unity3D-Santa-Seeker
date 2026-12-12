@@ -1,19 +1,22 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SantaSeeker
 {
     public class Pawn : MonoBehaviour
     {
-        // Start is called once before the first execution of Update after the MonoBehaviour is created
-        void Start()
+        private Vector2Int _currentCell;
+        public Vector2Int CurrentCell { get { return _currentCell; } }
+
+        public void Place(Vector2Int cell, Vector3 world)
         {
-        
+            _currentCell = cell;
+            transform.position = world;
         }
 
-        // Update is called once per frame
-        void Update()
+        public void MoveTo(List<Vector3> path)
         {
-        
+            
         }
     }
 }

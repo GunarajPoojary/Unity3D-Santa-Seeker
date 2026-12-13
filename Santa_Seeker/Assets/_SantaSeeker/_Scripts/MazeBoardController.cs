@@ -157,6 +157,22 @@ namespace SantaSeeker
             // the opposite slot (whose entry is this push's exit) is blocked next turn
             _blockedEntryCell = exitCell;
 
+
+
+
+
+
+
+            PushCount++;
+
+
+
+
+
+
+
+
+
             // a push can carry the pawn onto a treasure
             TryCollect(_pawn.CurrentTile);
 
@@ -367,6 +383,8 @@ namespace SantaSeeker
                 RefreshReachableHighlights();
             else
                 ClearHighlights();
+
+            OnPhaseChanged?.Invoke(phase);
         }
 
         private void RefreshReachableHighlights()
@@ -405,5 +423,38 @@ namespace SantaSeeker
             _mazegrid[chosenCell.x, chosenCell.y].AttachTreasure(treasure); // attach first, then show it
             treasure.gameObject.SetActive(true);
         }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        public event Action<GamePhase> OnPhaseChanged;
+
+        public GamePhase Phase { get { return _gamePhase; } }
+        public int PushCount { get; private set; }
+        public int CollectedCount { get { return _activeTreasureIndex; } }
+        public int TreasureCount { get { return _treasures.Length; } }
+        public Treasure CurrentTreasure
+        {
+            get { return _activeTreasureIndex < _treasures.Length ? _treasures[_activeTreasureIndex] : null; }
+        }
+        public Treasure GetTreasure(int index) { return _treasures[index]; }
     }
 }

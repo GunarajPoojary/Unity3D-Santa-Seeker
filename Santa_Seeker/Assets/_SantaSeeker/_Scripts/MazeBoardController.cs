@@ -19,39 +19,11 @@ namespace SantaSeeker
         Insert = 100,
         Move = 200,
         Walk = 300,
+        Won = 400,
     }
 
     public class MazeBoardController : MonoBehaviour
     {
-        private static readonly Vector2Int SpareCell = new Vector2Int(8, 8);
-        private const int SIZE = 7;
-
-        [Header("Tiles")]
-        [SerializeField] MazeTile _tilePrefab;
-        [SerializeField] private MazeTile _spareTile;
-
-        [SerializeField] Pawn _pawn;
-        [SerializeField] private Transform _spareAnchor;
-        [SerializeField] private GamePhase _gamePhase;
-
-        private readonly MazeTile[,] _mazegrid = new MazeTile[SIZE, SIZE];
-        private readonly Vector2Int[] _line = new Vector2Int[SIZE];
-
-        // entry cell that would undo the last push. Null before the first push
-        private Vector2Int? _blockedEntryCell;
-
-        // <current cell, cell it came from or previous cell>
-        private readonly Dictionary<Vector2Int, Vector2Int> _cameFrom = new();
-        private readonly List<MazeTile> _walkPath = new();
-
-        private readonly Direction[] _allDirections = new Direction[]
-        {
-            Direction.North,
-            Direction.East,
-            Direction.South,
-            Direction.West
-        };
-
         private static readonly Dictionary<Vector2Int, Direction> _fixedTiles = new()
         {
             // corners        
@@ -77,9 +49,53 @@ namespace SantaSeeker
         { new Vector2Int(4, 4), Direction.North | Direction.South  | Direction.West  },
         };
 
+        private static readonly Vector2Int _spareCell = new Vector2Int(8, 8);
+        private const int SIZE = 7;
+
+        [Header("Tiles")]
+        [SerializeField] MazeTile _tilePrefab;
+        [SerializeField] private MazeTile _spareTile;
+
+        [SerializeField] Pawn _pawn;
+        [SerializeField] private Transform _spareAnchor;
+
+        [Header("Treasures")]
+        [SerializeField] private Treasure[] _treasures;
+
+        private int _activeTreasureIndex = 0;
+        private GamePhase _gamePhase;
+
+        // entry cell that would undo the last push. Null before the first push
+        private Vector2Int? _blockedEntryCell;
+        private readonly MazeTile[,] _mazegrid = new MazeTile[SIZE, SIZE];
+        private readonly Vector2Int[] _line = new Vector2Int[SIZE];
+
+        // <current cell, cell it came from or previous cell>
+        private readonly Dictionary<Vector2Int, Vector2Int> _cameFrom = new();
+        private readonly List<MazeTile> _walkPath = new();
+        private readonly Direction[] _allDirections = new Direction[]
+        {
+            Direction.North,
+            Direction.East,
+            Direction.South,
+            Direction.West
+        };
+
+        public bool AllTreasuresCollected
+        {
+            get
+            {
+                return _treasures.Length > 0 && _activeTreasureIndex >= _treasures.Length;
+            }
+        }
+
+        public event Action<int, int> OnTreasureCollected; // collected so far
+        public event Action OnAllTreasuresCollected; // total
+
         private void Awake()
         {
             BuildMaze();
+            SpawnNextTreasure();
             SwitchPhase(GamePhase.Insert);
         }
 
@@ -90,8 +106,6 @@ namespace SantaSeeker
             if (!TryGetPushDirection(entryCell, out Direction pushDirection)) return;
 
             if (_blockedEntryCell == entryCell) return; // avoid undoing the previous insert
-
-
 
             Vector2Int step = pushDirection.ToOffset();
             BuildLine(entryCell, step);
@@ -131,7 +145,7 @@ namespace SantaSeeker
 
 
             // the ejected tile becomes the new spare
-            ejectedTile.SetCell(SpareCell);
+            ejectedTile.SetCell(_spareCell);
             ejectedTile.MoveTo(_spareAnchor.position);
             _spareTile = ejectedTile;
 
@@ -143,14 +157,18 @@ namespace SantaSeeker
             // the opposite slot (whose entry is this push's exit) is blocked next turn
             _blockedEntryCell = exitCell;
 
-            SwitchPhase(GamePhase.Move);
+            // a push can carry the pawn onto a treasure
+            TryCollect(_pawn.CurrentTile);
+
+            SwitchPhase(AllTreasuresCollected ? GamePhase.Won : GamePhase.Move);
         }
 
         private void BuildMaze()
         {
             // 33 movable tiles for the grid + 1 for the spare, already shuffled.
             List<Direction> movablePool = CreateMovablePool();
-            ShufflePool(movablePool);
+
+            Shuffle(movablePool);
 
             for (int i = 0; i < SIZE * SIZE; i++)
             {
@@ -190,7 +208,30 @@ namespace SantaSeeker
 
             BuildWalkPath(cell); // before SwitchPhase clears _cameFrom
             SwitchPhase(GamePhase.Walk);
-            _pawn.Walk(_walkPath, () => SwitchPhase(GamePhase.Insert));
+            _pawn.Walk(_walkPath, HandleWalkFinished, TryCollect);
+        }
+
+        // collects the tile's treasure if there is one
+        private void TryCollect(MazeTile tile)
+        {
+            if (tile == null || tile.Treasure == null) return;
+
+            Treasure treasure = tile.Treasure;
+            tile.ReleaseTreasure();
+            treasure.Collect();
+            _activeTreasureIndex++;
+
+            OnTreasureCollected?.Invoke(_activeTreasureIndex, _treasures.Length);
+
+            if (AllTreasuresCollected)
+                OnAllTreasuresCollected?.Invoke();
+            else
+                SpawnNextTreasure();
+        }
+
+        private void HandleWalkFinished()
+        {
+            SwitchPhase(AllTreasuresCollected ? GamePhase.Won : GamePhase.Insert);
         }
 
         // selected cell will be the target
@@ -208,8 +249,8 @@ namespace SantaSeeker
         private void InitSpareTile(List<Direction> movablePool)
         {
             // The 34th movable tile is the spare.
-            _spareTile.Init(DrawRandomizedTile(movablePool), SpareCell);
-            _spareTile.OnTileClicked += HandleTileClicked;   // same handler as the grid tiles
+            _spareTile.Init(DrawRandomizedTile(movablePool), _spareCell);
+            _spareTile.OnTileClicked += HandleTileClicked;
             _spareTile.SnapTo(_spareAnchor.position);
         }
 
@@ -229,7 +270,7 @@ namespace SantaSeeker
         }
 
         // shuffle the tiles using Fisher-Yates shuffle
-        private static void ShufflePool(List<Direction> pool)
+        private static void Shuffle<T>(List<T> pool)
         {
             for (int i = pool.Count - 1; i > 0; i--)
             {
@@ -343,6 +384,26 @@ namespace SantaSeeker
         {
             for (int i = 0; i < SIZE; i++)
                 _line[i] = entryCell + step * i;
+        }
+
+        // puts the next treasure on a random board tile, never the pawn's tile
+        private void SpawnNextTreasure()
+        {
+            if (_activeTreasureIndex >= _treasures.Length) return;
+
+            var cells = new List<Vector2Int>();
+            for (int column = 0; column < SIZE; column++)
+                for (int row = 0; row < SIZE; row++)
+                {
+                    var cell = new Vector2Int(column, row);
+                    if (cell != _pawn.CurrentCell) cells.Add(cell);
+                }
+
+            Vector2Int chosenCell = cells[UnityEngine.Random.Range(0, cells.Count)];
+            Treasure treasure = _treasures[_activeTreasureIndex];
+
+            _mazegrid[chosenCell.x, chosenCell.y].AttachTreasure(treasure); // attach first, then show it
+            treasure.gameObject.SetActive(true);
         }
     }
 }

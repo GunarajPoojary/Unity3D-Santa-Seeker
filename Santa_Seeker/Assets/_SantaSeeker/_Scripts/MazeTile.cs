@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 namespace SantaSeeker
@@ -6,6 +7,8 @@ namespace SantaSeeker
     [SelectionBase]
     public class MazeTile : MonoBehaviour
     {
+        [SerializeField] private float _moveSpeed = 8f;
+
         [SerializeField] private MeshRenderer _baseRenderer;
         [SerializeField] private Color _highlightColor;
         [SerializeField] private Color _normalColor;
@@ -16,16 +19,22 @@ namespace SantaSeeker
         [SerializeField] private GameObject _southArm;
         [SerializeField] private GameObject _westArm;
         [SerializeField] private Transform _pawnAnchor;
+        [SerializeField] private Transform _gemAnchor;
 
         [SerializeField] private Direction _pathDirections;
 
         [Header("Debug")]
         [SerializeField] private bool _useDebug;
         private Vector2Int _currentCell;
+        private Treasure _treasure;
 
         public Direction PathDirections { get { return _pathDirections; } }
         public Vector2Int CurrentCell { get { return _currentCell; } }
         public Transform PawnAnchor { get { return _pawnAnchor; } }
+        public Treasure Treasure { get { return _treasure; } }
+
+
+
 
         public event Action<MazeTile> OnTileClicked;
 
@@ -39,20 +48,17 @@ namespace SantaSeeker
             Debug.Log(_pathDirections);
         }
 
+        private void OnDisable()
+        {
+            _moveRoutine = null;
+        }
+
         private void OnMouseDown()
         {
             OnTileClicked?.Invoke(this);
         }
 
         #endregion
-
-        /// <summary>
-        /// Move towards arrow
-        /// </summary>
-        public void MoveTo()
-        {
-
-        }
 
         public void RotateClockwise()
         {
@@ -87,6 +93,18 @@ namespace SantaSeeker
             _baseRenderer.material.color = _normalColor;
         }
 
+        public void AttachTreasure(Treasure treasure)
+        {
+            _treasure = treasure;
+            Transform treasureTransform = treasure.transform;
+            treasureTransform.SetParent(_gemAnchor, false);
+            treasureTransform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        }
+
+        public void ReleaseTreasure()
+        {
+            _treasure = null;
+        }
 
 
 
@@ -94,14 +112,14 @@ namespace SantaSeeker
 
 
 
-        private Vector3 _target;
-        private bool _isMoving;
+
+
+        private Coroutine _moveRoutine;
 
 
         public void SnapTo(Vector3 worldPosition)
         {
-            _isMoving = false;
-            _target = worldPosition;
+            StopMoving();
             transform.position = worldPosition;
         }
 
@@ -112,23 +130,27 @@ namespace SantaSeeker
 
         public void MoveTo(Vector3 worldPosition)
         {
-            _target = worldPosition;
-            _isMoving = true;
+            StopMoving();
+            _moveRoutine = StartCoroutine(MoveRoutine(worldPosition));
         }
 
-
-
-
-        [SerializeField] private float _moveSpeed = 8f;
-
-        private void Update()
+        private void StopMoving()
         {
-            if (!_isMoving) return;
+            if (_moveRoutine == null) return;
 
-            transform.position = Vector3.MoveTowards(transform.position, _target, _moveSpeed * Time.deltaTime);
+            StopCoroutine(_moveRoutine);
+            _moveRoutine = null;
+        }
 
-            if (transform.position == _target)
-                _isMoving = false;
+        private IEnumerator MoveRoutine(Vector3 target)
+        {
+            while (transform.position != target)
+            {
+                transform.position = Vector3.MoveTowards(transform.position, target, _moveSpeed * Time.deltaTime);
+                yield return null;
+            }
+
+            _moveRoutine = null; // arrived
         }
     }
 }

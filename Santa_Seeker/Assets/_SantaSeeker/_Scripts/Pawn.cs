@@ -12,7 +12,11 @@ namespace SantaSeeker
         private MazeTile _tile;
 
         public Vector2Int CurrentCell { get { return _tile.CurrentCell; } }
-        
+
+        public MazeTile CurrentTile { get { return _tile; } } 
+
+
+
 
 
         public void AttachTo(MazeTile tile)
@@ -22,13 +26,12 @@ namespace SantaSeeker
             transform.localPosition = Vector3.zero;
         }
 
-        
-        public void Walk(IReadOnlyList<MazeTile> path, Action onArrived)
+        public void Walk(IReadOnlyList<MazeTile> path, Action onArrived, Action<MazeTile> onStep = null)
         {
-            StartCoroutine(WalkRoutine(path, onArrived));
+            StartCoroutine(WalkRoutine(path, onArrived, onStep));
         }
 
-        private IEnumerator WalkRoutine(IReadOnlyList<MazeTile> path, Action onArrived)
+        private IEnumerator WalkRoutine(IReadOnlyList<MazeTile> path, Action onArrived, Action<MazeTile> onStep)
         {
             foreach (MazeTile tile in path)
             {
@@ -40,6 +43,7 @@ namespace SantaSeeker
                 }
 
                 AttachTo(tile);
+                onStep?.Invoke(tile); 
             }
 
             onArrived?.Invoke();

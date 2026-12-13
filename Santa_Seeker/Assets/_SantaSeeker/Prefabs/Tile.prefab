@@ -17,7 +17,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4397394995209125749
 Transform:
   m_ObjectHideFlags: 0
@@ -197,7 +197,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1385318368510949378
 Transform:
   m_ObjectHideFlags: 0
@@ -450,6 +450,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5842324939691586189
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5252661782630275577}
+  m_Layer: 0
+  m_Name: Body
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5252661782630275577
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5842324939691586189}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7199755732470236867}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6779257021917286135
 GameObject:
   m_ObjectHideFlags: 0
@@ -540,6 +571,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7343298969960071806
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9116402264328047063}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9116402264328047063
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7343298969960071806}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7199755732470236867}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7533884984188705304
 GameObject:
   m_ObjectHideFlags: 0
@@ -603,6 +665,8 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4397394995209125749}
+  - {fileID: 5252661782630275577}
+  - {fileID: 9116402264328047063}
   - {fileID: 1385318368510949378}
   - {fileID: 4143470412231805737}
   - {fileID: 6821882741005302714}
@@ -645,17 +709,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 908f2f83373c7d040a2d20ebd0964bbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Tile
-  _moveSpeed: 8
-  _baseRenderer: {fileID: 3849637198422431725}
-  _highlightColor: {r: 0.25616938, g: 0.75595176, b: 0.7584905, a: 1}
-  _normalColor: {r: 1, g: 0.89411765, b: 0.6, a: 1}
-  _northArm: {fileID: 3933419859336097947}
-  _eastArm: {fileID: 1700494387775485152}
-  _southArm: {fileID: 6779257021917286135}
-  _westArm: {fileID: 4126450370741275295}
+  _moveDuration: 0.35
+  _moveEase: 9
+  _rotateDuration: 0.25
+  _rotateEase: 27
+  _highlightLift: 0.12
+  _highlightDuration: 0.2
+  _highlightEase: 6
+  _body: {fileID: 5252661782630275577}
+  _visual: {fileID: 9116402264328047063}
   _pawnAnchor: {fileID: 4344520823646118933}
   _gemAnchor: {fileID: 8349654788747884180}
-  _pathDirections: 0
+  _straightModel: {fileID: 8771091787928289351, guid: b3821e35cbe949044b0683c59f2a523d, type: 3}
+  _cornerModel: {fileID: 8771091787928289351, guid: 0003b36e4a52ffa41be2f0103dff4608, type: 3}
+  _tJunctionModel: {fileID: 8771091787928289351, guid: 745b782e1b16fb2478be40eb5df54c7c, type: 3}
+  _straightNative: 5
+  _cornerNative: 3
+  _tJunctionNative: 11
   _useDebug: 0
 --- !u!1 &8534257158374419575
 GameObject:

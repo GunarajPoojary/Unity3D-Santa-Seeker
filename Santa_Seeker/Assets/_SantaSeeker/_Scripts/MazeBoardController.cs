@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -146,7 +147,8 @@ namespace SantaSeeker
 
             // the ejected tile becomes the new spare
             ejectedTile.SetCell(_spareCell);
-            ejectedTile.MoveTo(_spareAnchor.position);
+            Vector3 pushedOutPosition = ToWorldPos(exitCell) + new Vector3(step.x, 0, step.y);
+            ejectedTile.Eject(pushedOutPosition, _spareAnchor.position);
             _spareTile = ejectedTile;
 
             // the pawn rides along as a child of its tile.
@@ -247,7 +249,16 @@ namespace SantaSeeker
 
         private void HandleWalkFinished()
         {
-            SwitchPhase(AllTreasuresCollected ? GamePhase.Won : GamePhase.Insert);
+            StartCoroutine(SwitchPhaseWhenSettled(AllTreasuresCollected ? GamePhase.Won : GamePhase.Insert));
+        }
+
+        // the next push must not start while the ejected tile is still in the air
+        private IEnumerator SwitchPhaseWhenSettled(GamePhase phase)
+        {
+            while (_spareTile != null && _spareTile.IsMoving)
+                yield return null;
+
+            SwitchPhase(phase);
         }
 
         // selected cell will be the target
@@ -456,5 +467,8 @@ namespace SantaSeeker
             get { return _activeTreasureIndex < _treasures.Length ? _treasures[_activeTreasureIndex] : null; }
         }
         public Treasure GetTreasure(int index) { return _treasures[index]; }
+
+        // true for the slot whose push would undo the previous one
+        public bool IsEntryBlocked(Vector2Int entryCell) { return _blockedEntryCell == entryCell; }
     }
 }

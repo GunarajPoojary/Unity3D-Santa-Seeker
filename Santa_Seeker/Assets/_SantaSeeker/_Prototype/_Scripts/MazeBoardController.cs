@@ -17,7 +17,8 @@ namespace SantaSeeker
     {
         None = 0,
         Insert = 100,
-        Move = 200
+        Move = 200,
+        Walk = 300,
     }
 
     public class MazeBoardController : MonoBehaviour
@@ -38,7 +39,10 @@ namespace SantaSeeker
 
         // entry cell that would undo the last push. Null before the first push
         private Vector2Int? _blockedEntryCell;
-        private HashSet<Vector2Int> _openPaths = new();
+
+        // <current cell, cell it came from or previous cell>
+        private readonly Dictionary<Vector2Int, Vector2Int> _cameFrom = new();
+        private readonly List<MazeTile> _walkPath = new();
 
         private readonly Direction[] _allDirections = new Direction[]
         {
@@ -182,11 +186,23 @@ namespace SantaSeeker
             if (_gamePhase != GamePhase.Move) return;
 
             Vector2Int cell = tile.CurrentCell;
+            if (!_cameFrom.ContainsKey(cell)) return;
 
-            if (!_openPaths.Contains(cell)) return;
+            BuildWalkPath(cell); // before SwitchPhase clears _cameFrom
+            SwitchPhase(GamePhase.Walk);
+            _pawn.Walk(_walkPath, () => SwitchPhase(GamePhase.Insert));
+        }
 
-            _pawn.WalkTo(tile);
-            SwitchPhase(GamePhase.Insert);
+        // selected cell will be the target
+        private void BuildWalkPath(Vector2Int target)
+        {
+            _walkPath.Clear();
+
+            // start from the target and reach the pawn's cell using _cameFrom cells
+            for (Vector2Int cell = target; cell != _pawn.CurrentCell; cell = _cameFrom[cell])
+                _walkPath.Add(_mazegrid[cell.x, cell.y]);
+
+            _walkPath.Reverse();
         }
 
         private void InitSpareTile(List<Direction> movablePool)
@@ -238,28 +254,13 @@ namespace SantaSeeker
         {
             return cell.x >= 0 && cell.y >= 0 && cell.x < SIZE && cell.y < SIZE;
         }
-
-        private void RefreshReachableHighlights()
+        private void FindReachableCells(Vector2Int startCell)
         {
-            // clear previously highlighted tiles
-            ClearHighlights();
-
-            // find and store all the reachable tiles using BFS
-            FindReachableCells(_pawn.CurrentCell, _openPaths);
-
-            // highlight all the reachable tiles, including pawn's tile
-            foreach (Vector2Int cell in _openPaths)
-                _mazegrid[cell.x, cell.y].Highlight();
-        }
-
-        private void FindReachableCells(Vector2Int startCell, HashSet<Vector2Int> reachableCells)
-        {
-            reachableCells.Clear();
             var queue = new Queue<Vector2Int>();
-            reachableCells.Add(startCell);
+            _cameFrom[startCell] = startCell;
             queue.Enqueue(startCell);
 
-            // add connected neighbour cells to queue untill  queue becomes empty
+            // add connected neighbour cells to queue untill queue becomes empty
             while (queue.Count > 0)
             {
                 Vector2Int cell = queue.Dequeue();
@@ -275,13 +276,13 @@ namespace SantaSeeker
                     Vector2Int neighbourCell = cell + direction.ToOffset();
 
                     // check whether the cell is within bounds and not already added to reachable cells
-                    if (!IsWithinBounds(neighbourCell) || reachableCells.Contains(neighbourCell)) continue;
+                    if (!IsWithinBounds(neighbourCell) || _cameFrom.ContainsKey(neighbourCell)) continue;
 
                     Direction neighbourOpenDirection = _mazegrid[neighbourCell.x, neighbourCell.y].PathDirections;
 
                     if (!neighbourOpenDirection.HasFlag(direction.Opposite())) continue; // closed path meaning path doesn't connect neighbour path
 
-                    reachableCells.Add(neighbourCell); // mark seen when enqueued
+                    _cameFrom[neighbourCell] = cell;
                     queue.Enqueue(neighbourCell);
                 }
             }
@@ -289,10 +290,10 @@ namespace SantaSeeker
 
         private void ClearHighlights()
         {
-            foreach (Vector2Int cell in _openPaths)
+            foreach (Vector2Int cell in _cameFrom.Keys)
                 _mazegrid[cell.x, cell.y].UnHighlight();
 
-            _openPaths.Clear();
+            _cameFrom.Clear();
         }
 
         // Slots are on the edge at odd positions, so the push direction follows from the cell.
@@ -325,6 +326,15 @@ namespace SantaSeeker
                 RefreshReachableHighlights();
             else
                 ClearHighlights();
+        }
+
+        private void RefreshReachableHighlights()
+        {
+            ClearHighlights();
+            FindReachableCells(_pawn.CurrentCell);
+
+            foreach (Vector2Int cell in _cameFrom.Keys)
+                _mazegrid[cell.x, cell.y].Highlight();
         }
 
         // Cells from the entry edge to the exit edge, in order

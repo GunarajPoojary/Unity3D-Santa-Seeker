@@ -20,7 +20,6 @@ namespace SantaSeeker
 
         [SerializeField] private GameObject _winPanel;
         [SerializeField] private TMP_Text _winStatsText;
-        [SerializeField] private Button _restartButton;
         [SerializeField] private float _winDelay = 0.8f;
 
         private Coroutine _toastRoutine;
@@ -43,7 +42,6 @@ namespace SantaSeeker
         {
             _winPanel.SetActive(false);
             if (_toastText != null) _toastText.text = string.Empty;
-            _restartButton.onClick.AddListener(Restart);
 
             RefreshObjective();
             HandlePhaseChanged(_board.Phase);
@@ -108,11 +106,6 @@ namespace SantaSeeker
 
             _winStatsText.text = $"Treasures found: {_board.TreasureCount}\nTiles pushed: {_board.PushCount}";
             _winPanel.SetActive(true);
-        }
-
-        private void Restart()
-        {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
     }
 }

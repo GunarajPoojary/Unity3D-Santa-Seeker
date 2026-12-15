@@ -181,9 +181,9 @@ MonoBehaviour:
   _visual: {fileID: 9116402264328047063}
   _pawnAnchor: {fileID: 4344520823646118933}
   _gemAnchor: {fileID: 8349654788747884180}
-  _straightModel: {fileID: 8771091787928289351, guid: 4c379d481c1f5be4ea8465bb1fbc3eb8, type: 3}
-  _cornerModel: {fileID: 8771091787928289351, guid: 04e2d8e1baeef424ea8f18ef963f098e, type: 3}
-  _tJunctionModel: {fileID: 8771091787928289351, guid: 8a1cb9610bd86bd4385b2317bc74a9b8, type: 3}
+  _straightModel: {fileID: 8771091787928289351, guid: 2fb28754ae4783c49bbb6627b75878a1, type: 3}
+  _cornerModel: {fileID: 8771091787928289351, guid: 623c1ba3664c57a409883b0b83aaffe6, type: 3}
+  _tJunctionModel: {fileID: 8771091787928289351, guid: 57c3e19d83671144b97711f721e1ae53, type: 3}
   _straightNative: 5
   _cornerNative: 3
   _tJunctionNative: 11
